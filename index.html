@@ -1,0 +1,619 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>English Vocabulary Quiz</title>
+    <style>
+        /* CSSスタイルは日本語版から変更なし */
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: 'Meiryo', sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        .container {
+            max-width: 900px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 20px;
+            padding: 30px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+        }
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+        .stats {
+            display: flex;
+            gap: 15px;
+            font-size: 14px;
+        }
+        .stat-item {
+            background: #f0f0f0;
+            padding: 8px 15px;
+            border-radius: 8px;
+        }
+        .question-box {
+            background: #f8f9fa;
+            padding: 20px;
+            border-radius: 10px;
+            margin-bottom: 15px;
+            border-left: 4px solid #667eea;
+            font-size: 1.1em; /* 質問文を少し大きく */
+        }
+        .next-box {
+            background: #fff3cd;
+            padding: 15px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+            font-size: 14px;
+        }
+        .choices {
+            display: grid;
+            gap: 10px;
+            margin-bottom: 20px;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); /* 4択を並べやすく */
+        }
+        .choice-btn {
+            padding: 15px;
+            font-size: 16px;
+            border: 2px solid #ddd;
+            background: white;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        .choice-btn:hover:not(:disabled) {
+            background: #f0f0f0;
+            transform: translateY(-2px);
+        }
+        .choice-btn:disabled { cursor: not-allowed; opacity: 0.6; }
+        .choice-btn.correct { background: #d4edda !important; border-color: #28a745; }
+        .choice-btn.incorrect { background: #f8d7da !important; border-color: #dc3545; }
+        .result-text {
+            text-align: center;
+            padding: 15px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+            font-weight: bold;
+        }
+        .result-text.correct { background: #d4edda; color: #155724; }
+        .result-text.incorrect { background: #f8d7da; color: #721c24; }
+        .controls {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+        }
+        .btn {
+            padding: 10px 20px;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 14px;
+            transition: all 0.2s;
+        }
+        .btn:hover { transform: translateY(-2px); }
+        .btn-primary { background: #667eea; color: white; }
+        .btn-secondary { background: #6c757d; color: white; }
+        .progress-section {
+            margin-bottom: 20px;
+        }
+        .progress-bar {
+            width: 100%;
+            height: 20px;
+            background: #e9ecef;
+            border-radius: 10px;
+            overflow: hidden;
+            margin-top: 5px;
+        }
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #667eea, #764ba2);
+            transition: width 0.3s;
+        }
+        .combo-timer {
+            height: 8px;
+            background: #28a745;
+            transition: width 0.1s linear;
+        }
+        .mistakes {
+            background: #fff3cd;
+            padding: 15px;
+            border-radius: 10px;
+            max-height: 200px;
+            overflow-y: auto;
+        }
+        .mistakes h3 {
+            margin-bottom: 10px;
+            font-size: 16px;
+        }
+        .mistake-item {
+            padding: 5px 0;
+            border-bottom: 1px solid #ffc107;
+            font-size: 14px;
+        }
+        input[type="number"] {
+            padding: 8px;
+            border: 2px solid #ddd;
+            border-radius: 5px;
+            width: 80px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🎯 English Vocabulary Quiz</h1>
+            <div class="stats">
+                <div class="stat-item">Correct: <span id="correct">0</span></div>
+                <div class="stat-item">COMBO: <span id="combo">0</span></div>
+                <div class="stat-item">MAX: <span id="maxCombo">0</span></div>
+                <div class="stat-item">Lv.<span id="level">1</span></div>
+            </div>
+        </div>
+
+        <div class="progress-section">
+            <div style="display: flex; justify-content: space-between; font-size: 12px; margin-bottom: 3px;">
+                <span>EXP</span>
+                <span><span id="exp">0</span>/<span id="expNext">10</span></span>
+            </div>
+            <div class="progress-bar">
+                <div class="progress-fill" id="expBar" style="width: 0%"></div>
+            </div>
+        </div>
+
+        <div class="next-box" id="nextBox">Next: ...</div>
+        <div class="question-box" id="questionBox">Question: ...</div>
+        
+        <div id="resultText"></div>
+        
+        <div class="progress-bar" style="height: 8px; margin-bottom: 20px;">
+            <div class="combo-timer" id="comboTimer" style="width: 100%"></div>
+        </div>
+
+        <div class="choices" id="choices"></div>
+
+        <div class="controls">
+            <button class="btn btn-primary" id="modeBtn">Sequential/Random</button>
+            <input type="number" id="skipNum" value="10" min="1" max="100">
+            <button class="btn btn-secondary" id="skipBtn">Skip</button>
+            <button class="btn btn-secondary" id="reviewBtn">Review: OFF</button>
+            <button class="btn btn-secondary" id="reverseBtn" disabled style="opacity: 0.5;">JP ⇔ EN (Fixed)</button>
+	    <button class="btn btn-secondary" id="clearMistakesBtn">❌ Reset All</button>
+        </div>
+
+        <div class="mistakes">
+            <h3>❌ Mistakes</h3>
+            <div id="mistakes"></div>
+        </div>
+    </div>
+
+    <script>
+        // 単語データ: [日本語, 穴埋め英文, 正解単語]
+        const wordsData = [
+    ['彼らは向き合っている', 'They\'re " " each other', 'facing'],
+    ['男性がヘッドホンを着用している', 'A man is " " headphones', 'wearing'],
+    ['男性が画面を指している', 'A man is " " at a screen', 'pointing'],
+    ['棚が本でいっぱいだ', 'The " " are full of books', 'shelves'],
+    ['男性がハシゴに立っている', 'A man is standing on a " "', 'ladder'],
+    ['男性が茂みを刈りそろえている', 'A man is " " some bushes', 'trimming'],
+    ['女性が書類を詳しく調べている', 'A woman is " " a document', 'examining'],
+    ['彼らは互いに挨拶している', 'They\'re " " each other', 'greeting'],
+    ['男性が床を掃いている', 'A man is " " the floor', 'sweeping'],
+    ['彼は機器を調節している', 'He\'s " " some equipment', 'adjusting'],
+    ['数名が飛行機に向かっている', 'Some people are " " toward a plane', 'heading'],
+    ['彼女は手荷物を扱っている', 'She\'s " " some luggage', 'handling'],
+    ['ハシゴが建物に立てかけられている', 'A ladder is " " against a building', 'leaning'],
+    ['女性がレジ係に支払っている', 'A woman is paying a " "', 'cashier'],
+    ['床が磨かれている', 'The floor is being " "', 'polished'],
+    ['男性がフタを手に持っている', 'A man is holding a " " open', 'lid'],
+    ['女性がスツールの上に座っている', 'A woman is sitting on a " "', 'stool'],
+    ['彼らは横断歩道を歩いている', 'They\'re walking on a " "', 'crosswalk'],
+    ['彼はレンガの壁のそばで作業をしている', 'He\'s working beside a " " wall', 'brick'],
+    ['絵が壁にかかっている', 'Some pictures are " " on the wall', 'hanging'],
+    ['男性が床にひざをついている', 'A man is " " on the floor', 'kneeling'],
+    ['女性がある物を縫っている', 'A woman is " " an item', 'sewing'],
+    ['ハシゴが壁に立てかけられている', 'Ladders are " " against a wall', 'propped up'],
+    ['男性が歩道に立っている', 'A man is standing on a " "', 'walkway'],
+    ['彼らは並んで歩いている', 'They\'re walking " " ', 'side by side'],
+    ['数名がプレゼンターに拍手を送っている', 'Some people are " " the presenter', 'applauding'],
+    ['女性が植物に水をやっている', 'A woman is " " some plants', 'watering'],
+    ['女性がエプロンを結んでいる', 'A woman is " " an apron', 'fastening'],
+    ['廊下に箱がある', 'There are some boxes in the " "', 'hallway'],
+    ['男性が顕微鏡を使っている', 'The man is using a " "', 'microscope'],
+    ['数枚の絵が壁に据えつけられている', 'Some paintings are " " on a wall', 'mounted'],
+    ['バンドが聴衆に対して演奏している', 'A band is performing for the " "', 'audience'],
+    ['数名が広場を通っている', 'Some people are walking through a " "', 'plaza'],
+    ['女性が手袋をしている', 'A woman is wearing " "', 'gloves'],
+    ['プリンターが壁際に置かれている', 'Printers have been " " against the wall', 'placed'],
+    ['女性が防護服を着ている', 'A woman is wearing " " clothing', 'protective'],
+    ['書類がテーブルの上に散らばっている', 'Some papers are " " on a table', 'scattered'],
+    ['人々が芸術作品の近くに集まっている', 'People are " " near an artwork', 'gathered'],
+    ['ハシゴが影を落としている', 'A ladder is " " ', 'casting a shadow'],
+    ['彼は読み物のページをめくっている', 'He\'s " " reading material', 'paging through'],
+    ['車が一列に止まっている', 'Cars are parked in a " "', 'row'],
+    ['彼女はバッグの中に手を伸ばしている', 'She\'s " " into her bag', 'reaching'],
+    ['食事が屋内で席についている', 'Diners are " " inside', 'seated'],
+    ['女性がジュースを注いでいる', 'A woman is " " some juice', 'pouring'],
+    ['彼らはトラックに箱を積み込んでいる', 'They\'re " " some boxes onto the truck', 'loading'],
+    ['乗客が電車に乗り込んでいる', 'Passengers are " " a train', 'boarding'],
+    ['テーブルの上に鍋がある', 'There are " " on the table', 'pots'],
+    ['彼はごみ箱のそばを歩いている', 'He\'s walking by a " " ', 'garbage can'],
+    ['お皿がテーブルの上に積み重なっている', 'Some dishes are " " on a table', 'stacked'],
+    ['彼女は引き出しを開けている', 'She\'s opening a " "', 'drawer'],
+    ['彼は楽器を演奏している', 'He\'s playing an " "', 'instrument'],
+    ['彼女はハンドバッグから本を取り出している', 'She\'s " " a book from her handbag', 'removing'],
+    ['彼らは貨物を船に積み込んでいる', 'They\'re loading some " " onto a ship', 'cargo'],
+    ['数名が講堂に座っている', 'Some people are " " in an auditorium', 'seated'],
+    ['彼は手すりに寄りかかっている', 'He\'s leaning on a " "', 'railing'],
+    ['鉢植えが数列に並んでいる', 'Potted plants have been " " in rows', 'arranged'],
+    ['机が椅子の間に置かれている', 'A desk is " " between chairs', 'positioned'],
+    ['人々が商品を見て回っている', 'People are " " some items', 'browsing'],
+    ['建物が水面に映っている', 'Buildings are " " in the water', 'reflected'],
+    ['地図がテーブルの上に広げられている', 'A map is " " on the table', 'laid out'],
+    ['彼らは戸口の近くで話をしている', 'They\'re talking near a " "', 'doorway'],
+    ['彼女はカートを動かしている', 'She\'s " " a cart', 'wheeling'],
+    ['階段が建物に続いている', 'Some steps " " a building', 'lead to'],
+    ['彼らは互いに向き合って座っている', 'They\'re sitting " " each other', 'opposite'],
+    ['遠くに山がある', 'There are some mountains in the " "', 'distance'],
+    ['男性が芝生を刈っている', 'A man is " " the lawn', 'mowing'],
+    ['花瓶が花でいっぱいだ', 'The vase is " " with flowers', 'filled'],
+    ['噴水が水を噴射している', 'A fountain is " " water', 'spraying'],
+    ['数人が交差点で待っている', 'Some people are waiting at the " "', 'intersection'],
+    ['台の上に数脚の椅子がある', 'There are some chairs on the " "', 'platform'],
+    ['いくつかのボートが波止場につながれている', 'Some boats are tied to the " "', 'dock'],
+    ['彼は雑誌をちら見している', 'He\'s " " at a magazine', 'glancing'],
+    ['食器棚の中に数枚の皿がある', 'There are some dishes in the " "', 'cupboard'],
+    ['女性が乗り物から出ようとしている', 'A woman is " " a vehicle', 'exiting'],
+    ['数名が仕事場に座っている', 'Some people are sitting at their " "', 'workstations'],
+    ['彼は窓の外をじっと見ている', 'He is " " out the window', 'gazing'],
+    ['車が縁石に止まっている', 'A car is parked at a " "', 'curb'],
+    ['家の屋根が斜めになっている', 'The roof of the house is " "', 'slanted'],
+    ['男性が手すりの付いた階段を上っている', 'A man is climbing a " "', 'staircase'],
+    ['スタジアムに観客がいる', 'There are " " in the stadium', 'spectators'],
+    ['女性が中庭に立っている', 'A woman is standing in a " "', 'courtyard'],
+    ['陶器がいくつか展示されている', 'Some pottery is being " "', 'displayed'],
+    ['調理器具がカウンターに並んでいる', 'Some " " is arranged on the counter', 'cookware'],
+    ['高層ビルが水面を見下ろせる', 'High-rise buildings " " the water', 'overlook'],
+    ['船が桟橋を通り過ぎている', 'A boat is " " past a pier', 'sailing'],
+    ['数名が灯台の近くに集まっている', 'Some people are gathered near a " " ', 'lighthouse'],
+    ['男性が肖像画を描いている', 'A man is drawing a " "', 'portrait'],
+    ['受付に人がいない', 'The reception desk is " "', 'unattended'],
+    ['数名が日よけの下に立っている', 'Some people are standing under an " "', 'awning'],
+    ['テラスから川が見下ろせる', 'A " " overlooks a river', 'patio'],
+    ['椅子は使われていない', 'The chairs are " "', 'unoccupied'],
+    ['歩行者が道路を渡っている', '" " are crossing the street', 'Pedestrians'],
+    ['木箱が輸送されているところだ', 'Some " " are being transported', 'crates'],
+    ['彼女はテーブルに調理器具を並べている', 'She\'s arranging " " on a table', 'utensils'],
+    ['数名がカウンターの後ろに配置されている', 'Some people are " " at a counter', 'stationed'],
+    ['作業員が窓ガラスを清掃している', 'Workers are cleaning the " " ', 'window panes'],
+    ['彼女は海辺をぶらぶら歩いている', 'She\'s " " along the shore', 'strolling'],
+    ['街灯柱が通りに並んでいる', 'Some " " line the street', 'lampposts'],
+    ['男性が手押し車を押している', 'A man is pushing a " "', 'wheelbarrow'],
+    ['天蓋で商品が日陰になっている', 'A " " is shading some merchandise', 'canopy']
+        ];
+
+        let words = wordsData.map(([jp, enBlank, answer]) => ({ jp, enBlank, answer }));
+        let currentIndex = 0;
+        let sequentialMode = false;
+        let reverseMode = false; // 穴埋め形式のため固定
+        let persistentReview = false;
+        let inReviewPhase = false;
+        let reviewProgress = 0;
+        let reviewBlockStart = -1;
+        let resumeIndex = 0;
+
+        let correctCount = 0;
+        let combo = 0;
+        let maxCombo = 0;
+        let level = 1;
+        let exp = 0;
+        let expToNext = 10;
+
+        let comboTimeLimit = 3500;
+        let comboRemaining = 0;
+        let comboInterval = null;
+
+        let currentJP, currentENBlank, currentAnswer, nextJP, nextENBlank, nextAnswer;
+        let previousJP = '';
+
+        function init() {
+            // 初期状態では、日本語文 (JP) を元に、穴埋め英文 (ENBlank) を表示
+            generateQuestion();
+            generateNextQuestion();
+            updateDisplay();
+            setupButtons();
+        }
+
+        // Q: 日本語、 A: 正解単語（穴埋め部分）
+        function generateQuestion() {
+            if (sequentialMode) return;
+            let idx;
+            do {
+                idx = Math.floor(Math.random() * words.length);
+            } while (words.length > 1 && getQuestionJP(idx) === previousJP);
+            
+            currentJP = getQuestionJP(idx);
+            currentENBlank = getQuestionEN(idx);
+            currentAnswer = getAnswer(idx);
+            previousJP = currentJP;
+        }
+
+        function generateNextQuestion() {
+            if (sequentialMode) return;
+            let idx = Math.floor(Math.random() * words.length);
+            nextJP = getQuestionJP(idx);
+            nextENBlank = getQuestionEN(idx);
+            nextAnswer = getAnswer(idx);
+        }
+
+        // 穴埋めクイズ形式では、日本語文を問題、英文（穴埋め）をヒントとして使う
+        function getQuestionJP(idx) {
+            return words[idx].jp;
+        }
+
+        function getQuestionEN(idx) {
+            return words[idx].enBlank;
+        }
+
+        function getAnswer(idx) {
+            return words[idx].answer;
+        }
+
+        function showByIndex(showIdx, nextIdx) {
+            if (showIdx >= 0 && showIdx < words.length) {
+                currentJP = getQuestionJP(showIdx);
+                currentENBlank = getQuestionEN(showIdx);
+                currentAnswer = getAnswer(showIdx);
+            }
+            if (nextIdx >= 0 && nextIdx < words.length) {
+                nextJP = getQuestionJP(nextIdx);
+                nextENBlank = getQuestionEN(nextIdx);
+                nextAnswer = getAnswer(nextIdx);
+            }
+            updateDisplay();
+        }
+
+        function updateDisplay() {
+            const currentQ = `${currentJP}<br><br> <strong>${currentENBlank.replace(/" "/g, '____')}</strong>`;
+            document.getElementById('questionBox').innerHTML = sequentialMode 
+                ? `Question (${currentIndex + 1}/${words.length}): ${currentQ}` 
+                : ` ${currentQ}`;
+            
+            const nextQ = `${nextJP} / ${nextENBlank.replace(/" "/g, '____')}`;
+            document.getElementById('nextBox').innerHTML = sequentialMode 
+                ? `Next (${currentIndex + 2}/${words.length}): ${nextQ}` 
+                : `Next: ${nextQ}`;
+            
+            generateChoices();
+            
+            document.getElementById('correct').textContent = correctCount;
+            document.getElementById('combo').textContent = combo;
+            document.getElementById('maxCombo').textContent = maxCombo;
+            document.getElementById('level').textContent = level;
+            document.getElementById('exp').textContent = exp;
+            document.getElementById('expNext').textContent = expToNext;
+            document.getElementById('expBar').style.width = `${(exp / expToNext) * 100}%`;
+        }
+
+        function generateChoices() {
+            const allAnswers = words.map(w => w.answer);
+            
+            let choices = [currentAnswer];
+            while (choices.length < 4 && allAnswers.length > 0) {
+                const ans = allAnswers[Math.floor(Math.random() * allAnswers.length)];
+                if (!choices.includes(ans)) choices.push(ans);
+            }
+            
+            choices.sort(() => Math.random() - 0.5);
+            
+            const container = document.getElementById('choices');
+            container.innerHTML = '';
+            choices.forEach(choice => {
+                const btn = document.createElement('button');
+                btn.className = 'choice-btn';
+                btn.textContent = choice;
+                btn.onclick = () => checkAnswer(btn, choice);
+                container.appendChild(btn);
+            });
+        }
+
+        function checkAnswer(btn, choice) {
+            const buttons = document.querySelectorAll('.choice-btn');
+            buttons.forEach(b => b.disabled = true);
+            
+            const isCorrect = choice === currentAnswer;
+            const resultDiv = document.getElementById('resultText');
+            
+            if (isCorrect) {
+                btn.classList.add('correct');
+                resultDiv.textContent = 'Correct!';
+                resultDiv.className = 'result-text correct';
+                correctCount++;
+                
+                combo++;
+                if (combo > maxCombo) maxCombo = combo;
+                
+                exp++;
+                if (exp >= expToNext) {
+                    exp -= expToNext;
+                    level++;
+                    expToNext += 5;
+                }
+                
+                startComboTimer();
+            } else {
+                btn.classList.add('incorrect');
+                buttons.forEach(b => {
+                    if (b.textContent === currentAnswer) b.classList.add('correct');
+                });
+                resultDiv.textContent = `Incorrect. The answer was: ${currentAnswer}`;
+                resultDiv.className = 'result-text incorrect';
+                
+                addMistake();
+                combo = 0;
+                stopComboTimer();
+            }
+            
+            updateDisplay();
+            setTimeout(nextQuestion, 800);
+        }
+
+        function nextQuestion() {
+            document.getElementById('resultText').textContent = '';
+            const buttons = document.querySelectorAll('.choice-btn');
+            buttons.forEach(b => {
+                b.disabled = false;
+                b.className = 'choice-btn';
+            });
+            
+            if (sequentialMode) {
+                if (persistentReview && inReviewPhase) {
+                    let showIdx = reviewBlockStart + reviewProgress;
+                    reviewProgress++;
+                    
+                    if (reviewProgress < 10) {
+                        showByIndex(showIdx, reviewBlockStart + reviewProgress);
+                    } else {
+                        inReviewPhase = false;
+                        currentIndex = resumeIndex;
+                        showByIndex(currentIndex, currentIndex + 1);
+                    }
+                } else {
+                    currentIndex++;
+                    
+                    // 復習機能のロジックは日本語版から変更なし
+                    if (persistentReview && (currentIndex % 10 === 0) && (currentIndex >= 20)) {
+                        reviewBlockStart = currentIndex - 20;
+                        reviewProgress = 0;
+                        resumeIndex = currentIndex;
+                        inReviewPhase = true;
+                        showByIndex(currentIndex - 1, reviewBlockStart);
+                    } else {
+                        showByIndex(currentIndex, currentIndex + 1);
+                    }
+                }
+            } else {
+                currentJP = nextJP;
+                currentENBlank = nextENBlank;
+                currentAnswer = nextAnswer;
+                generateNextQuestion();
+                updateDisplay();
+            }
+        }
+
+        function addMistake() {
+            const div = document.createElement('div');
+            div.className = 'mistake-item';
+            // ミス一覧には「日本語：穴埋め英文 (正解単語)」の形式で表示
+            div.innerHTML = `<strong>${currentJP}</strong>: ${currentENBlank.replace(/" "/g, '____')} (${currentAnswer})`;
+            document.getElementById('mistakes').insertBefore(div, document.getElementById('mistakes').firstChild);
+        }
+
+        function startComboTimer() {
+            stopComboTimer();
+            comboRemaining = comboTimeLimit;
+            document.getElementById('comboTimer').style.width = '100%';
+            
+            comboInterval = setInterval(() => {
+                comboRemaining -= 100;
+                if (comboRemaining <= 0) {
+                    combo = 0;
+                    stopComboTimer();
+                    updateDisplay();
+                } else {
+                    document.getElementById('comboTimer').style.width = 
+                        `${(comboRemaining / comboTimeLimit) * 100}%`;
+                }
+            }, 100);
+        }
+
+        function stopComboTimer() {
+            if (comboInterval) {
+                clearInterval(comboInterval);
+                comboInterval = null;
+            }
+            document.getElementById('comboTimer').style.width = '0%';
+        }
+
+        function setupButtons() {
+            document.getElementById('modeBtn').onclick = () => {
+                sequentialMode = !sequentialMode;
+                if (sequentialMode) {
+                    currentIndex = 0;
+                    inReviewPhase = false;
+                    showByIndex(0, 1);
+                } else {
+                    generateQuestion();
+                    generateNextQuestion();
+                    updateDisplay();
+                }
+            };
+
+            function resetAll() {
+                stopComboTimer();
+                sequentialMode = false;
+                reverseMode = false;
+                persistentReview = false;
+                inReviewPhase = false;
+                reviewProgress = 0;
+                reviewBlockStart = -1;
+                resumeIndex = 0;
+                previousJP = '';
+
+                correctCount = 0;
+                combo = 0;
+                maxCombo = 0;
+                level = 1;
+                exp = 0;
+                expToNext = 10;
+
+                currentIndex = 0;
+                generateQuestion();
+                generateNextQuestion();
+
+                const mistakesContainer = document.getElementById('mistakes');
+                mistakesContainer.innerHTML = '';
+
+                const resultDiv = document.getElementById('resultText');
+                resultDiv.textContent = '';
+                resultDiv.className = '';
+
+                updateDisplay();
+            }
+
+            document.getElementById('clearMistakesBtn').onclick = function() {
+                if (!confirm('Are you sure you want to reset everything? (Scores, combos, and mistakes will be cleared)')) return;
+                resetAll();
+            };
+            
+            document.getElementById('skipBtn').onclick = () => {
+                if (!sequentialMode) return alert('This feature is only available in Sequential mode.');
+                const skipCount = parseInt(document.getElementById('skipNum').value);
+                currentIndex += skipCount;
+                if (currentIndex >= words.length) {
+                    currentIndex = words.length - 1; 
+                }
+                showByIndex(currentIndex, currentIndex + 1);
+            };
+
+            document.getElementById('reviewBtn').onclick = function() {
+                persistentReview = !persistentReview;
+                this.textContent = persistentReview ? 'Review: ON' : 'Review: OFF';
+            };
+
+            // 穴埋め形式のため、reverseBtnは無効化 (Fixed)
+        }
+
+
+        init();
+    </script>
+</body>
+</html>
